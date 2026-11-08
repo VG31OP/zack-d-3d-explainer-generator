@@ -49,6 +49,11 @@ export function materials() {
     flame: new THREE.MeshBasicMaterial({ color: 0xff5500, transparent: true, opacity: 0.95 }),
     electricArc: new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 }),
     smoke: new THREE.MeshStandardMaterial({ color: 0x334155, transparent: true, opacity: 0.45, roughness: 0.9 }),
+    subpixelRed: new THREE.MeshStandardMaterial({ color: 0xff2a3a, emissive: 0xff1122, emissiveIntensity: 1.2, roughness: 0.3 }),
+    subpixelGreen: new THREE.MeshStandardMaterial({ color: 0x22ee55, emissive: 0x11cc33, emissiveIntensity: 1.2, roughness: 0.3 }),
+    subpixelBlue: new THREE.MeshStandardMaterial({ color: 0x2277ff, emissive: 0x1155ff, emissiveIntensity: 1.4, roughness: 0.3 }),
+    subpixelDimBlue: new THREE.MeshStandardMaterial({ color: 0x112244, emissive: 0x0a1122, emissiveIntensity: 0.2, roughness: 0.8 }),
+    ghostBurn: new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.1 }),
     // ---------- Biology & Anatomy Materials ----------
     gumPink: new THREE.MeshPhysicalMaterial({ color: 0xf472b6, roughness: 0.35, clearcoat: 0.6 }),
     organInternal: new THREE.MeshPhysicalMaterial({ color: 0x991b1b, roughness: 0.42, clearcoat: 0.3 }),

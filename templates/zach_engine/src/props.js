@@ -674,3 +674,114 @@ export function peristalsisTube() {
 
   return shadow(g);
 }
+
+// 15. Microscopic OLED PenTile Diamond Subpixel Matrix
+export function oledSubpixelGrid({ degraded = false, showBurn = false } = {}) {
+  const M = materials();
+  const g = new THREE.Group();
+
+  // Dark silicon backplane substrate
+  const backplane = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.32, 0.015),
+    M.siliconChip
+  );
+  backplane.position.z = -0.01;
+  g.add(backplane);
+
+  // Subpixel grid arrays
+  const blueSubpixels = [];
+  const rows = 7;
+  const cols = 7;
+  const spacing = 0.040;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = (c - (cols - 1) / 2) * spacing;
+      const y = (r - (rows - 1) / 2) * spacing;
+
+      // Green diamond subpixel at cell center
+      const greenMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.012, 0.012, 0.008),
+        M.subpixelGreen
+      );
+      greenMesh.rotation.z = Math.PI / 4;
+      greenMesh.position.set(x, y, 0.004);
+      g.add(greenMesh);
+
+      // Alternating Red and Blue subpixels at corners
+      if ((r + c) % 2 === 0) {
+        // Red subpixel (compact rectangle)
+        const redMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.016, 0.016, 0.008),
+          M.subpixelRed
+        );
+        redMesh.position.set(x + spacing * 0.5, y + spacing * 0.5, 0.004);
+        g.add(redMesh);
+      } else {
+        // Blue subpixel (larger rectangle for lower luminous efficiency)
+        const blueMat = degraded ? M.subpixelDimBlue.clone() : M.subpixelBlue.clone();
+        const blueMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.020, 0.020, 0.008),
+          blueMat
+        );
+        blueMesh.position.set(x + spacing * 0.5, y + spacing * 0.5, 0.004);
+        g.add(blueMesh);
+        blueSubpixels.push(blueMesh);
+      }
+    }
+  }
+
+  // Ghost outline silhouette overlay if burned in
+  if (showBurn) {
+    const ghost = new THREE.Mesh(
+      new THREE.RingGeometry(0.04, 0.055, 32),
+      M.ghostBurn
+    );
+    ghost.position.set(0, 0, 0.012);
+    g.add(ghost);
+  }
+
+  g.update = (lt) => {
+    // Pulsing or decay simulation
+    blueSubpixels.forEach((b, idx) => {
+      if (degraded) {
+        const decay = Math.max(0.15, 1.0 - (lt * 0.35));
+        b.material.emissiveIntensity = decay * 0.6;
+      } else {
+        b.material.emissiveIntensity = 1.2 + Math.sin(lt * 4 + idx) * 0.25;
+      }
+    });
+  };
+
+  return shadow(g);
+}
+
+// 16. Modern Smartphone with Static UI & Burn-In Ghost Silhouette
+export function oledBurnInPhone({ ghost = false } = {}) {
+  const M = materials();
+  const g = new THREE.Group();
+
+  const frame = box(0.082, 0.168, 0.0085, M.phoneBody);
+  const screen = box(0.076, 0.160, 0.001, M.phoneScreenOn, [0, 0, 0.0048]);
+  g.add(frame, screen);
+
+  // USB-C bottom port
+  const port = box(0.016, 0.004, 0.006, M.steelDark, [0, -0.084, 0]);
+  g.add(port);
+
+  // Static Navigation Bar / Home Pill at bottom of screen
+  const homePill = box(0.032, 0.004, 0.0005, ghost ? M.ghostBurn : M.feather, [0, -0.070, 0.0055]);
+  g.add(homePill);
+
+  // Top Status Bar battery icon outline
+  const batOutline = box(0.012, 0.006, 0.0005, ghost ? M.ghostBurn : M.feather, [0.026, 0.072, 0.0055]);
+  g.add(batOutline);
+
+  if (ghost) {
+    // Faint permanent ghost outline etched into the glass
+    const ghostClock = box(0.028, 0.012, 0.0005, M.ghostBurn, [0, 0.035, 0.0056]);
+    g.add(ghostClock);
+  }
+
+  return shadow(g);
+}
