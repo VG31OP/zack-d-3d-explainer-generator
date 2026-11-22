@@ -89,7 +89,9 @@ class SceneBuilder:
             twist_fade_end = round(t2 + 0.05, 2)
 
         # Domain selection
-        if any(w in t_lower for w in ["oled", "burn-in", "burn in", "burnin"]):
+        if any(w in t_lower for w in ["touchscreen", "touch screen", "touch", "detect finger"]):
+            shots_code = self._generate_touchscreen_shots(t1, t2, t3, t4, t5, t6, t7, duration, twist_fade_start, twist_fade_end, captions)
+        elif any(w in t_lower for w in ["oled", "burn-in", "burn in", "burnin"]):
             shots_code = self._generate_oled_burnin_shots(t1, t2, t3, t4, t5, t6, t7, duration, twist_fade_start, twist_fade_end, captions)
         elif "rice" in t_lower:
             shots_code = self._generate_rice_phone_shots(t1, t2, t3, t4, t5, t6, t7, duration, twist_fade_start, twist_fade_end, captions)
@@ -102,6 +104,227 @@ class SceneBuilder:
 
         shots_file.write_text(shots_code, encoding="utf-8")
         return shots_file
+
+    def _generate_touchscreen_shots(self, t1, t2, t3, t4, t5, t6, t7, duration, twist_fade_start, twist_fade_end, captions) -> str:
+        return f"""import * as THREE from 'three';
+import {{ makeHuman }} from './human.js';
+import {{
+  modernPhone,
+  capacitiveTouchGrid,
+  sparks,
+  misconceptionBadge
+}} from './props.js';
+import {{ materials }} from './materials.js';
+import {{ kf, lerp, smooth, easeOut, easeIn, easeInOut, range, clamp, V, cam, place, shake }} from './anim.js';
+
+export const DURATION = {duration + 0.4:.2f};
+
+export const CAPTIONS = {json.dumps(captions, indent=2)};
+
+export const FADES = [[{twist_fade_start}, {round(twist_fade_start+0.06, 2)}, {round(twist_fade_start+0.14, 2)}, {twist_fade_end}]];
+
+function idle(t, k = 1) {{ return Math.sin(t * 1.6) * 0.012 * k; }}
+const STAND = {{ lSh: [0.05, 0, 0.16], rSh: [0.05, 0, -0.16], lEl: [-0.18, 0, 0], rEl: [-0.18, 0, 0], lWr: [0, 1.25, 0], rWr: [0, -1.25, 0] }};
+
+function standPose(h, t, extra = {{}}) {{
+  const p = {{ ...STAND, ...extra }};
+  p.chest = [idle(t) + (extra.chest?.[0] || 0), extra.chest?.[1] || 0, extra.chest?.[2] || 0];
+  h.setPose(p);
+}}
+
+// ============ SHOT 1: Hook — Tapping Modern Smartphone Screen (0 - {t1}s) ============
+function shot1({{ makeStage }}) {{
+  const scene = makeStage({{ shadowSize: 2.8 }});
+  const man = makeHuman('casual'); scene.add(man.root);
+  const phone = modernPhone({{ screenOn: true }});
+  phone.position.set(0.10, 1.30, 0.42); scene.add(phone);
+  const c = cam(43);
+
+  return {{
+    scene, camera: c,
+    update(lt, gt) {{
+      const mouth = (Math.sin(lt * 13) > 0.05 ? 0.48 : 0.05) * (Math.sin(lt * 3.2) * 0.35 + 0.65);
+      man.setMouth(mouth);
+      standPose(man, lt, {{
+        rSh: [-0.65, -0.15, 0.22], rEl: [-0.88, 0, -0.1], rWr: [-0.15 + Math.sin(lt * 4) * 0.08, 0.2, 0],
+        lSh: [0.1 + Math.sin(lt * 2.5) * 0.12, 0.05, 0.25],
+        head: [0.18 + Math.sin(lt * 3) * 0.04, Math.sin(lt * 1.5) * 0.05, 0]
+      }});
+      phone.rotation.y = Math.sin(lt * 0.8) * 0.18;
+      c.position.set(0.22, 1.42, 1.75);
+      c.lookAt(0.10, 1.30, 0.42);
+    }}
+  }};
+}}
+
+// ============ SHOT 2: Misconception — "Pressure Sensors?" ({t1}s - {t2}s) ============
+function shot2({{ makeStage }}) {{
+  const scene = makeStage({{ shadowSize: 2.5 }});
+  const man = makeHuman('casual');
+  man.root.position.set(-0.35, 0, -0.2); scene.add(man.root);
+  const phone = modernPhone({{ screenOn: true }});
+  phone.position.set(0.10, 1.25, 0); scene.add(phone);
+  const badge = misconceptionBadge("PRESSURE SENSORS?");
+  badge.position.set(0.10, 1.55, 0.05); scene.add(badge);
+  const c = cam(42);
+
+  return {{
+    scene, camera: c,
+    update(lt, gt) {{
+      const mouth = (Math.sin(lt * 12) > 0.1 ? 0.4 : 0.05) * (Math.sin(lt * 2.5) * 0.3 + 0.7);
+      man.setMouth(mouth);
+      standPose(man, lt, {{
+        head: [0.08, Math.sin(lt * 3.2) * 0.22, 0],
+        lSh: [-0.45, 0.2, 0.15], lEl: [-0.85, 0, 0],
+        rSh: [0.05, 0, -0.16], rEl: [-0.18, 0, 0]
+      }});
+      badge.position.y = 1.55 + Math.sin(lt * 2.5) * 0.015;
+      phone.rotation.y = lt * 0.2;
+      c.position.set(0, 1.45, lerp(1.45, 1.20, range(lt, 0, 3.0)));
+      c.lookAt(0.05, 1.30, 0);
+    }}
+  }};
+}}
+
+// ============ SHOT 3: Twist! — Shock: Steals Your Electricity! ({t2}s - {t3}s) ============
+function shot3({{ makeStage }}) {{
+  const scene = makeStage({{ shadowSize: 2.2 }});
+  const man = makeHuman('casual');
+  man.root.position.set(-0.30, 0, -0.15); scene.add(man.root);
+  const phone = modernPhone({{ screenOn: true }});
+  phone.position.set(0.08, 1.30, 0); scene.add(phone);
+  const c = cam(42);
+
+  return {{
+    scene, camera: c,
+    update(lt, gt) {{
+      const shockMouth = lerp(0.2, 0.85, range(lt, 0, 0.6));
+      man.setMouth(shockMouth);
+      standPose(man, lt, {{
+        rSh: [lerp(-0.2, -0.85, range(lt, 0, 0.7)), -0.3, 0.45],
+        lSh: [lerp(-0.2, -0.85, range(lt, 0, 0.7)), 0.3, -0.45],
+        rEl: [-0.95, 0, 0], lEl: [-0.95, 0, 0],
+        head: [lerp(0.05, -0.15, range(lt, 0, 0.6)), Math.sin(lt * 4.0) * 0.08, 0],
+        spine: [lerp(0, -0.08, range(lt, 0, 0.6)), 0, 0]
+      }});
+      phone.rotation.x = lt * 0.35;
+      c.position.set(0.06, 1.35, lerp(1.4, 0.90, range(lt, 0, 2.5)));
+      c.lookAt(0.05, 1.30, 0);
+    }}
+  }};
+}}
+
+// ============ SHOT 4: Step 1 — Microscopic Transparent Electrode Grid ({t3}s - {t4}s) ============
+function shot4({{ makeStage }}) {{
+  const scene = makeStage({{ shadowSize: 2.5 }});
+  const grid = capacitiveTouchGrid();
+  grid.position.set(0, 1.35, 0); scene.add(grid);
+  const c = cam(43);
+
+  return {{
+    scene, camera: c,
+    update(lt, gt) {{
+      grid.rotation.y = Math.sin(lt * 0.3) * 0.15;
+      c.position.set(Math.sin(lt * 0.4) * 0.18, 1.38, 0.72);
+      c.lookAt(0, 1.35, 0);
+    }}
+  }};
+}}
+
+// ============ SHOT 5: Step 2 — Uniform Electrostatic Field Over Glass ({t4}s - {t5}s) ============
+function shot5({{ makeStage }}) {{
+  const scene = makeStage({{ shadowSize: 2.6 }});
+  const grid = capacitiveTouchGrid();
+  grid.position.set(0, 1.35, 0); scene.add(grid);
+  const sp = sparks(40, {{ color: [0.2, 0.8, 1.0], speed: 2.0 }});
+  sp.position.set(0, 1.35, 0.01); scene.add(sp);
+  const c = cam(42);
+
+  return {{
+    scene, camera: c,
+    update(lt, gt) {{
+      sp.update(lt);
+      c.position.set(0, 1.36, lerp(0.68, 0.48, range(lt, 0, 3.0)));
+      c.lookAt(0, 1.35, 0);
+    }}
+  }};
+}}
+
+// ============ SHOT 6: Step 3 — Finger Distorts Local Electric Field ({t5}s - {t6}s) ============
+function shot6({{ makeStage }}) {{
+  const scene = makeStage({{ shadowSize: 2.5 }});
+  const grid = capacitiveTouchGrid();
+  grid.position.set(0, 1.32, 0); scene.add(grid);
+  const c = cam(43);
+
+  return {{
+    scene, camera: c,
+    update(lt, gt) {{
+      grid.update(lt, {{ animateTouch: true }});
+      c.position.set(0.08, 1.36, lerp(0.65, 0.44, range(lt, 0, 3.0)));
+      c.lookAt(0, 1.32, 0);
+    }}
+  }};
+}}
+
+// ============ SHOT 7: Step 4 — X/Y Voltage Drop Pinpoint Measurement ({t6}s - {t7}s) ============
+function shot7({{ makeStage }}) {{
+  const scene = makeStage({{ shadowSize: 2.4 }});
+  const grid = capacitiveTouchGrid();
+  grid.position.set(0, 1.34, 0); scene.add(grid);
+  grid.crossX.visible = grid.crossY.visible = true;
+  grid.ripple.visible = true;
+  const c = cam(42);
+
+  return {{
+    scene, camera: c,
+    update(lt, gt) {{
+      const s = 1.0 + Math.sin(lt * 6) * 0.4;
+      grid.ripple.scale.set(s, s, 1);
+      c.position.set(0, 1.38, lerp(0.58, 0.38, range(lt, 0, 3.0)));
+      c.lookAt(0, 1.34, 0);
+    }}
+  }};
+}}
+
+// ============ SHOT 8: Payoff — Instant Millisecond Touch Execution ({t7}s - End) ============
+function shot8({{ makeStage }}) {{
+  const scene = makeStage({{ shadowSize: 2.8 }});
+  const phone = modernPhone({{ screenOn: true }});
+  phone.position.set(0.08, 1.30, 0.35); scene.add(phone);
+  const man = makeHuman('casual');
+  man.root.position.set(-0.25, 0, -0.15); scene.add(man.root);
+  const c = cam(43);
+
+  return {{
+    scene, camera: c,
+    update(lt, gt) {{
+      const mouth = (Math.sin(lt * 12) > 0.1 ? 0.5 : 0.1) * (Math.sin(lt * 2.8) * 0.3 + 0.7);
+      man.setMouth(mouth);
+      standPose(man, lt, {{
+        rSh: [-0.55 + Math.sin(lt * 2) * 0.1, -0.15, 0.22],
+        lSh: [-0.55 + Math.sin(lt * 2) * 0.1, 0.15, -0.22],
+        rEl: [-0.85, 0, 0], lEl: [-0.85, 0, 0],
+        head: [0.08 + Math.sin(lt * 2.5) * 0.05, 0, 0]
+      }});
+      phone.rotation.y = Math.sin(lt * 1.2) * 0.25;
+      c.position.set(0.12, 1.45, 1.85);
+      c.lookAt(0, 1.30, 0.1);
+    }}
+  }};
+}}
+
+export const SHOTS = [
+  {{ start: 0.00, end: {t1}, build: shot1 }},
+  {{ start: {t1}, end: {t2}, build: shot2 }},
+  {{ start: {t2}, end: {t3}, build: shot3 }},
+  {{ start: {t3}, end: {t4}, build: shot4 }},
+  {{ start: {t4}, end: {t5}, build: shot5 }},
+  {{ start: {t5}, end: {t6}, build: shot6 }},
+  {{ start: {t6}, end: {t7}, build: shot7 }},
+  {{ start: {t7}, end: {duration + 0.4:.2f}, build: shot8 }},
+];
+"""
 
     def _generate_oled_burnin_shots(self, t1, t2, t3, t4, t5, t6, t7, duration, twist_fade_start, twist_fade_end, captions) -> str:
         return f"""import * as THREE from 'three';

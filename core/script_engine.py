@@ -36,7 +36,18 @@ class ScriptEngine:
         t_lower = topic.lower()
 
         # Domain 1: Smartphones, Electronics & Gadgets
-        if any(w in t_lower for w in ["phone", "screen", "oled", "touchscreen", "battery", "batteries", "lithium", "face id", "camera", "pixel", "charger", "wireless charging", "puncture", "explode"]):
+        if any(w in t_lower for w in ["phone", "screen", "oled", "touchscreen", "touch", "battery", "batteries", "lithium", "face id", "camera", "pixel", "charger", "wireless charging", "puncture", "explode"]):
+            if any(w in t_lower for w in ["touchscreen", "touch screen", "touch", "detect finger"]):
+                return [
+                    "When you tap your finger on a smartphone touchscreen,",
+                    "some people assume the glass detects physical pressure from your push.",
+                    "But in reality, touchscreens don't feel pressure at all—they steal electricity from your body.",
+                    "First, beneath the outer protective glass lies an invisible grid of microscopic transparent electrodes.",
+                    "A uniform electrostatic field is projected constantly across the entire surface of the screen.",
+                    "Because human skin is an electrical conductor, your finger distorts the local electric field.",
+                    "Sensors instantly measure the tiny voltage drop across the horizontal and vertical grid coordinates.",
+                    "Allowing your phone to pinpoint your touch down to the millimeter in less than ten milliseconds."
+                ]
             if "oled" in t_lower or "burn" in t_lower:
                 return [
                     "When you leave a static image on an OLED screen for too long,",

@@ -785,3 +785,103 @@ export function oledBurnInPhone({ ghost = false } = {}) {
 
   return shadow(g);
 }
+
+// 17. Microscopic Capacitive Touchscreen Electrode Grid & Finger Cutaway
+export function capacitiveTouchGrid({ touched = false } = {}) {
+  const M = materials();
+  const g = new THREE.Group();
+
+  // 1. Dark silicon base / display panel beneath
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.015), M.siliconChip);
+  base.position.z = -0.02;
+  g.add(base);
+
+  // 2. Microscopic ITO transparent electrode diamond cross-grid
+  const gridGroup = new THREE.Group();
+  const step = 0.035;
+  const count = 8;
+  const lineMat = M.electricArc.clone();
+  lineMat.opacity = 0.85;
+
+  for (let i = -count / 2; i <= count / 2; i++) {
+    // Horizontal electrode line
+    const hLine = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.002, 0.0015), lineMat);
+    hLine.position.set(0, i * step, -0.005);
+    gridGroup.add(hLine);
+
+    // Vertical electrode line
+    const vLine = new THREE.Mesh(new THREE.BoxGeometry(0.002, 0.28, 0.0015), lineMat);
+    vLine.position.set(i * step, 0, -0.003);
+    gridGroup.add(vLine);
+
+    // Diamond sensing nodes at intersections
+    for (let j = -count / 2; j <= count / 2; j++) {
+      const node = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.008, 0.001), lineMat);
+      node.rotation.z = Math.PI / 4;
+      node.position.set(i * step, j * step, -0.004);
+      gridGroup.add(node);
+    }
+  }
+  g.add(gridGroup);
+
+  // 3. Clear protective glass top pane
+  const glass = new THREE.Mesh(
+    new THREE.BoxGeometry(0.30, 0.30, 0.008),
+    new THREE.MeshPhysicalMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.28, roughness: 0.05, clearcoat: 1.0, transmission: 0.8 })
+  );
+  glass.position.z = 0.004;
+  g.add(glass);
+
+  // 4. Stylized human finger (approaching or touching glass)
+  const fingerGroup = new THREE.Group();
+  const skinMat = M.skinAsian || M.skin;
+  const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.08, 12, 20), skinMat);
+  finger.rotation.x = Math.PI / 2 + 0.3;
+  finger.position.set(0, -0.02, 0.05);
+  fingerGroup.add(finger);
+
+  // Fingernail
+  const nail = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.018, 0.003), M.eyeWhite);
+  nail.position.set(0, -0.015, 0.07);
+  nail.rotation.x = 0.3;
+  fingerGroup.add(nail);
+
+  g.add(fingerGroup);
+  g.fingerGroup = fingerGroup;
+
+  // 5. Electric discharge ripple rings
+  const ripple = new THREE.Mesh(
+    new THREE.RingGeometry(0.01, 0.015, 32),
+    M.electricArc
+  );
+  ripple.position.set(0, 0, 0.009);
+  ripple.scale.set(0.1, 0.1, 0.1);
+  g.add(ripple);
+  g.ripple = ripple;
+
+  // 6. Coordinate lock-on crosshairs
+  const crossX = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.0015, 0.002), M.electricArc);
+  const crossY = new THREE.Mesh(new THREE.BoxGeometry(0.0015, 0.28, 0.002), M.electricArc);
+  crossX.position.set(0, 0, 0.01);
+  crossY.position.set(0, 0, 0.01);
+  crossX.visible = crossY.visible = false;
+  g.add(crossX, crossY);
+  g.crossX = crossX;
+  g.crossY = crossY;
+
+  g.update = (lt, opts = {}) => {
+    if (opts.animateTouch) {
+      const drop = Math.sin(lt * 2.5) * 0.035;
+      fingerGroup.position.z = -Math.max(0, drop);
+      const isTouching = fingerGroup.position.z <= -0.025;
+      ripple.visible = isTouching;
+      if (isTouching) {
+        const s = ((lt * 4) % 1.5) * 2.5;
+        ripple.scale.set(s, s, 1);
+        crossX.visible = crossY.visible = true;
+      }
+    }
+  };
+
+  return shadow(g);
+}
